@@ -1,0 +1,44 @@
+{
+  "action": {
+    "default_icon": {
+      "128": "icons/icon128.png",
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png"
+    },
+    "default_popup": "popup.html",
+    "default_title": "Muse 对话颜色标记"
+  },
+  "content_scripts": [
+    {
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "matches": [
+        "https://muse.ai/*",
+        "https://*.muse.ai/*",
+        "https://agent.meta.ai/*"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "description": "给 Muse 左侧对话列表加颜色标记、时间线、快捷键与原生功能整合。",
+  "host_permissions": [
+    "https://muse.ai/*",
+    "https://*.muse.ai/*",
+    "https://agent.meta.ai/*"
+  ],
+  "icons": {
+    "128": "icons/icon128.png",
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png"
+  },
+  "manifest_version": 3,
+  "name": "Muse 对话颜色标记",
+  "permissions": [
+    "storage"
+  ],
+  "version": "1.0.0"
+}

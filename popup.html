@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --accent: #f97316;
+    --accent-soft: rgba(249, 115, 22, 0.16);
+    --ink: #f4f4f6;
+    --muted: rgba(244, 244, 246, 0.56);
+    --line: rgba(255, 255, 255, 0.09);
+    --glass: rgba(255, 255, 255, 0.06);
+    --glass-strong: rgba(255, 255, 255, 0.09);
+    --pill-border: rgba(255, 255, 255, 0.11);
+  }
+  body[data-theme="light"] {
+    --ink: #1f2028;
+    --muted: rgba(31, 32, 40, 0.55);
+    --line: rgba(31, 32, 40, 0.09);
+    --glass: rgba(255, 255, 255, 0.42);
+    --glass-strong: rgba(255, 255, 255, 0.68);
+    --pill-border: rgba(255, 255, 255, 0.75);
+  }
+  * { box-sizing: border-box; }
+  html { overflow: hidden !important; }
+  html, body { margin: 0; padding: 0; }
+  html {
+    height: 100%;
+    background-color: #1b1b24;
+    background:
+      radial-gradient(110% 65% at 8% 0%, rgba(249, 115, 22, 0.32), transparent 60%),
+      radial-gradient(110% 70% at 100% 100%, rgba(168, 85, 247, 0.30), transparent 62%),
+      radial-gradient(80% 50% at 85% 8%, rgba(59, 130, 246, 0.22), transparent 60%),
+      linear-gradient(165deg, #202029, #131319);
+  }
+  html[data-theme="light"] {
+    background-color: #eef2ff;
+    background:
+      radial-gradient(110% 65% at 8% 0%, rgba(251, 146, 60, 0.28), transparent 60%),
+      radial-gradient(110% 75% at 100% 100%, rgba(168, 85, 247, 0.22), transparent 62%),
+      radial-gradient(90% 55% at 90% 5%, rgba(59, 130, 246, 0.24), transparent 60%),
+      linear-gradient(165deg, #eef2ff, #fdf2f8 50%, #fff7ed);
+  }
+  body {
+    width: 396px;
+    max-height: 598px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(140, 140, 150, 0.4) transparent;
+    position: relative;
+    padding: 0;
+    font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: transparent;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* 一体铺满版：单层表面、无外边距外圈、无内层叠底和边框，整块一个质感 */
+  .glass-sheet {
+    margin: 0;
+    border-radius: 0;
+    padding: 13px 13px 12px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  html[data-theme="light"] .glass-sheet {
+    background: transparent;
+  }
+  .sec { padding: 9px 0; border-top: 1px solid var(--line); }
+  .sec.first { border-top: 0; padding-top: 0; }
+
+  /* 顶栏 */
+  .topbar { display: flex; align-items: center; gap: 8px; padding-bottom: 10px; }
+  .logo { width: 28px; height: 28px; border-radius: 9px; flex: none; background: linear-gradient(135deg, #fb923c, #ea580c); display: flex; align-items: center; justify-content: center; gap: 2.5px; box-shadow: 0 3px 10px rgba(234, 88, 12, 0.35); }
+  .logo-pic { background: none !important; box-shadow: none !important; border-radius: 0 !important; object-fit: contain; width: 30px !important; height: 30px !important; }
+  .logo i { width: 4.5px; height: 4.5px; border-radius: 50%; background: #fff; }
+  .title-wrap { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.2px; }
+  .top-btn { flex: none; height: 25px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--pill-border); background: var(--glass-strong); color: var(--ink); font: inherit; font-size: 11px; cursor: pointer; backdrop-filter: blur(10px); }
+  .top-btn.icon-btn { width: 26px; height: 26px; padding: 0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; }
+  .top-btn.icon-btn svg { width: 15px; height: 15px; display: block; }
+  .top-btn:hover { background: var(--glass); border-color: var(--accent); }
+  .top-btn.armed { background: rgba(249, 115, 22, 0.22); border-color: var(--accent); color: #fb923c; }
+
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sec-title { margin: 0; font-size: 12px; font-weight: 700; }
+  .tiny { font-size: 10.5px; color: var(--muted); }
+  .reset-cats-btn {
+    border: none; background: transparent; box-shadow: none; outline: none;
+    color: var(--muted); padding: 3px; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; opacity: 0.8;
+  }
+  .reset-cats-btn:hover { color: #fb923c; opacity: 1; }
+  .reset-cats-btn svg { display: block; }
+  body::-webkit-scrollbar { width: 6px; }
+  body::-webkit-scrollbar-track { background: transparent; }
+  body::-webkit-scrollbar-thumb { background: rgba(140, 140, 150, 0.35); border-radius: 99px; }
+  body::-webkit-scrollbar-thumb:hover { background: rgba(249, 115, 22, 0.6); }
+  .snap-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .snap-btn {
+    border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.05);
+    color: inherit; font: inherit; font-size: 11.5px; padding: 4px 10px; border-radius: 7px; cursor: pointer;
+  }
+  .snap-btn:hover:not(:disabled) { border-color: rgba(249, 115, 22, 0.55); color: #fb923c; }
+  .snap-btn:disabled { opacity: 0.38; cursor: default; }
+  body[data-theme="light"] .snap-btn { border-color: rgba(31, 41, 55, 0.15); background: rgba(31, 41, 55, 0.04); }
+  .link-btn { border: 0; background: transparent; color: #f87171; font: inherit; font-size: 11px; padding: 2px 4px; border-radius: 6px; cursor: pointer; }
+  .link-btn:hover, .link-btn.armed { background: rgba(248, 113, 113, 0.14); }
+
+  /* 开关 */
+  .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; cursor: pointer; }
+  button#tlSwitch { gap: 7px; padding: 0 10px; height: 30px; font-size: 12px; }
+  button#tlSwitch .track { width: 30px; height: 17px; flex: none; }
+  .switch-label { font-size: 12px; font-weight: 600; }
+  .switch-desc { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+  .track { position: relative; flex: none; width: 32px; height: 18px; border-radius: 99px; background: rgba(140, 140, 150, 0.4); transition: background .16s; }
+  .track::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .16s; box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  .switch-row.on .track { background: var(--accent); }
+  .switch-row.on .track::after { transform: translateX(14px); }
+
+  /* 颜色列表：色点 + 名字 + 专属标记快捷键 + 计数 */
+  .cat-list { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; max-height: 198px; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; padding-right: 2px; padding-left: 5px; }
+  .cat-del { flex: none; width: 18px; height: 22px; border: 0; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; border-radius: 5px; }
+  .cat-del:hover { color: #f87171; background: rgba(239,68,68,0.14); }
+  .cat-del.armed { color: #fff; background: #ef4444; font-weight: 700; }
+  .cat-row { display: flex; align-items: center; gap: 6px; min-height: 28px; }
+  .cat-color-box {
+    display: none; height: 176px; align-items: center; gap: 12px;
+    padding: 8px 4px 6px; box-sizing: border-box; overflow: hidden; flex: none;
+  }
+  .cat-color-box.show { display: flex; }
+  #ccWheel { width: 160px; height: 160px; flex: none; cursor: crosshair; touch-action: none; }
+  .cc-side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .cc-label { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cc-preview { width: 34px; height: 22px; border-radius: 6px; border: 1px solid var(--pill-border); }
+  .cc-hex { width: 100%; box-sizing: border-box; height: 26px; padding: 0 8px; border-radius: 7px; border: 1px solid var(--pill-border); background: var(--glass-strong); color: var(--ink); font: inherit; font-size: 12px; font-family: ui-monospace, Consolas, monospace; outline: none; }
+  .cc-hex:focus { border-color: var(--accent); }
+  .cc-btns { display: flex; gap: 6px; }
+  .cc-btns button { flex: 1; height: 26px; border-radius: 7px; font: inherit; font-size: 12px; cursor: pointer; border: 1px solid var(--pill-border); background: var(--glass-strong); color: var(--ink); }
+  .cc-btns .cc-ok { background: #f97316; border-color: #f97316; color: #fff; }
+  .cat-dot { position: relative; z-index: 2; display: inline-block; width: 18px; height: 18px; border-radius: 50%; flex: none; border: 0; box-shadow: none; cursor: pointer; }
+  .cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+  .add-cat-btn {
+    flex: 1; height: 26px; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--pill-border); background: var(--glass-strong);
+    color: var(--accent); border-radius: 7px; cursor: pointer;
+  }
+  .add-cat-btn:hover { border-color: var(--accent); background: rgba(249, 115, 22, 0.14); }
+  .add-cat-btn svg { display: block; }
+  .cat-input { flex: 0 1 118px; width: 118px; min-width: 0; height: 26px; padding: 0 8px; border: 1px solid var(--pill-border); border-radius: 7px; font: inherit; font-size: 12px; color: var(--ink); background: var(--glass-strong); outline: none; }
+  .cat-input:focus { border-color: var(--accent); background: var(--glass); }
+  .cat-hk { flex: 1; min-width: 60px; width: auto; height: 26px; padding: 0 6px; border: 1px solid var(--pill-border); border-radius: 7px; background: var(--glass-strong); color: var(--ink); font: inherit; font-size: 11px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cat-hk:hover { border-color: var(--accent); }
+  .cat-hk.rec, button.hk-btn.rec { border-color: var(--accent); background: var(--accent-soft); color: #fb923c; font-family: inherit; }
+  .cat-hk.is-empty { color: var(--muted); font-family: inherit; }
+  .hk-mini-clr { flex: none; width: 15px; height: 22px; border: 0; background: transparent; color: var(--muted); font-size: 13px; line-height: 1; cursor: pointer; border-radius: 4px; }
+  .hk-mini-clr:hover { color: #f87171; }
+  .cat-count { min-width: 24px; text-align: center; font-size: 10.5px; color: var(--muted); background: var(--glass-strong); border-radius: 6px; padding: 3px 4px; font-variant-numeric: tabular-nums; }
+
+  /* 快捷键 2 列网格，紧凑不超高 */
+  .hk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; margin-top: 6px; }
+  .hk-row { display: flex; align-items: center; gap: 4px; height: 26px; min-width: 0; }
+  .hk-label { flex: 1; min-width: 0; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.hk-btn { flex: none; width: 76px; height: 25px; padding: 0 5px; border: 1px solid var(--pill-border); border-radius: 7px; background: var(--glass-strong); color: var(--ink); font: inherit; font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; cursor: pointer; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  button.hk-btn.is-empty { color: var(--muted); font-family: inherit; }
+  button.hk-btn:hover { border-color: var(--accent); }
+
+  .hk-msg {
+    margin: 8px auto 2px; width: fit-content;
+    max-width: 100%; padding: 4px 10px; border-radius: 8px;
+    background: rgba(24, 24, 30, 0.88); color: #fdba74; font-size: 11px;
+    border: 1px solid rgba(249, 115, 22, 0.35);
+    display: none; white-space: normal; text-align: center;
+    line-height: 1.4;
+  }
+  .hk-msg.show { display: block; }
+
+</style>
+</head>
+<body data-theme="dark">
+  <div class="glass-sheet">
+    <div class="topbar">
+      <img class="logo logo-pic" src="icons/icon128.png" alt="">
+      <div class="title-wrap">
+        <h1>Muse 对话颜色标记</h1>
+      </div>
+      <button class="top-btn icon-btn" id="themeBtn" style="border:none;background:transparent;box-shadow:none" type="button" title="切换白天 / 黑夜模式" aria-label="切换白天 / 黑夜模式"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+      <button class="top-btn switch-row on" id="tlSwitch" type="button" role="switch" aria-checked="true" title="时间线：显示并且锁定位置（开：常显圆点并固定；关：收起为小箭头、悬停展开）"><span>时间线</span><span class="track"></span></button>
+      <button class="top-btn" id="resetAll" title="恢复默认3色分类、快捷键与时间线设置（不清除已标颜色）">全局重置</button>
+    </div>
+
+    <div class="sec">
+      <div class="row-between">
+        <h2 class="sec-title">颜色与标记</h2>
+      </div>
+      <div class="cat-list" id="catList"></div>
+      <div class="cat-foot">
+        <button class="add-cat-btn" id="addCat" type="button" aria-label="新增分类" title="新增分类">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+        <button class="reset-cats-btn" id="resetCatsBtn" type="button" aria-label="重置默认分类" title="重置默认分类">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+      </div>
+      <div class="cat-color-box" id="catColorBox">
+        <canvas id="ccWheel" width="320" height="320"></canvas>
+        <div id="ccPalette" style="display:none;width:150px;height:150px;grid-template-columns:repeat(12,1fr);gap:2px;align-content:start"></div>
+        <div class="cc-side">
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="cc-label" id="ccTitle" style="flex:1"></div>
+            <button type="button" id="ccTabWheel" title="色轮" style="width:26px;height:26px;border:none;background:transparent;color:#f97316;cursor:pointer;font-size:15px;padding:0">◉</button>
+            <button type="button" id="ccTabPalette" title="色版" style="width:26px;height:26px;border:none;background:transparent;color:#8a8f98;cursor:pointer;font-size:14px;padding:0">▦</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="cc-preview" id="ccPreview"></div>
+          </div>
+          <input class="cc-hex" id="ccHex" type="text" maxlength="7">
+          <div class="cc-btns">
+            <button type="button" class="cc-ok" id="ccOk">确定</button>
+            <button type="button" class="cc-cancel" id="ccCancel">关闭</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="row-between">
+        <h2 class="sec-title">快捷键自定义</h2>
+      </div>
+      <div class="hk-grid" id="hkList"></div>
+      <div class="snap-bar">
+        <button type="button" class="snap-btn" id="snapSaveBtn">存快照</button>
+        <button type="button" class="snap-btn" id="snapRestoreBtn" disabled>恢复快照</button>
+        <button type="button" class="snap-btn" id="snapExportBtn">导出</button>
+        <button type="button" class="snap-btn" id="snapImportBtn">导入</button>
+        <input type="file" id="snapImportFile" accept="application/json,.json" hidden>
+        <span class="tiny" id="snapInfo">未保存快照</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hk-msg" id="hkMsg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>
