@@ -1,6 +1,6 @@
 # Muse 对话颜色标记 v1.0.0（验收版）
 
-![功能截图](docs/screenshot.png)
+![同色筛选](docs/screenshot-filter.png)
 
 给 Muse 网页版（muse.ai）左侧对话列表加 PS 图层式颜色标记。
 
