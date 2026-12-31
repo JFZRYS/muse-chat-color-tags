@@ -1,3 +1,38 @@
+
+// 蓝色读条压制：运行时注入，防 content.css 缓存
+try {
+  const st = document.createElement('style');
+  st.id = 'mct-kill-bluebar';
+  st.textContent = '*:focus,*:focus-visible{outline:none!important}';
+  (document.head || document.documentElement).appendChild(st);
+} catch (e) {}
+
+try {
+  // 点击会话区不抢焦点：拦截 mousedown，焦点不落到 hatch 容器，就不会激发蓝色读条
+  document.addEventListener('mousedown', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#mct-menu, #mct-panel, #mct-timeline, #mct-toast, input, textarea, select, button, a, [contenteditable="true"], [role="button"], [role="textbox"]')) return;
+    if (t.closest('.hatch')) e.preventDefault();
+  }, true);
+} catch (e) {}
+
+try {
+  // 插件自己的按钮不抢焦点，避免焦点链落到 hatch 容器激发蓝条
+  document.addEventListener('mousedown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#mct-menu, #mct-panel, #mct-timeline, #mct-toast')) e.preventDefault();
+  }, true);
+} catch (e) {}
+
+try {
+  document.addEventListener('focusin', (e) => {
+    if (e.target && e.target.classList && e.target.classList.contains('hatch')) e.target.blur();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    const ae = document.activeElement;
+    if (ae && ae.classList && ae.classList.contains('hatch')) ae.blur();
+  }, true);
+} catch (e) {}
 /* ============================================================
  * Muse 对话颜色标记 content.js v1.0.0
  * 代码树结构（按文件内顺序）：
@@ -258,6 +293,7 @@
   }
   let toastTimer = null;
   function toast(msg, ms, actionLabel, onAction) {
+    if (actionLabel !== '撤销' && msg !== '批量标记/删除模式激活') return; // 只保留撤销标记提示，其余提示全部关闭
     if (toastEl) toastEl.remove();
     clearTimeout(toastTimer);
     toastEl = document.createElement('div');
@@ -527,7 +563,7 @@
   const stableIdCache = new WeakMap();
   function stableIdForRow(row) {
     if (!row || !row.el) return null;
-    if (stableIdCache.has(row.el)) return stableIdCache.get(row.el);
+    // 不用元素缓存：React 会复用 DOM 节点给别的对话，缓存 ID 会串标记
     let id = extractId(row.el);
     if (!id && row.el.closest) {
       const li = row.el.closest('li, [role="listitem"]');
@@ -539,7 +575,6 @@
       const m = location.pathname.match(UUID_RE);
       if (m) id = m[0];
     }
-    if (id) stableIdCache.set(row.el, id);
     return id || null;
   }
   function writeTagForRow(row, val, extraTitle) {
@@ -2487,10 +2522,22 @@
       if (lastArchivedInfo) restoreLastArchived(); // 开关式：再按 C 恢复，不限时间
       else archiveRowToggle(row);
     } else if (action === 'delete') {
-      if (window.confirm('删除对话「' + rowTitle(row.el).trim() + '」？此操作走原生删除，可能无法恢复。')) {
-        nativeAction(row, ['删除', 'Delete']);
+      if (typeof mctQ !== 'undefined' && mctQ) return; // Q 批量模式只走批量删除，避免双提示
+      const key = row.el.dataset.mctColor;
+      const batch = key ? findRows().filter(r=>r.el.dataset.mctColor===key) : [row];
+      const titles = batch.map(r=>'「'+rowTitle(r.el).trim()+'」').join(' ');
+      if (window.confirm('批量删除同色标记的 '+batch.length+' 个对话？'+titles+' 走原生删除，可能无法恢复。')) {
+        // 静默队列：逐个原生删除，二级原生确认自动点掉
+        const autoConfirm = setInterval(()=>{
+          document.querySelectorAll('button').forEach(b=>{
+            if(/^(删除|Delete|确认删除)$/.test((b.textContent||'').trim()) && b.closest('[role="dialog"],[role="alertdialog"]')) b.click();
+          });
+        }, 300);
+        batch.forEach((r,i)=>setTimeout(()=>nativeAction(r,['删除','Delete']), i*1200));
+        setTimeout(()=>clearInterval(autoConfirm), batch.length*1200+3000);
       }
-    } else if (action === 'color') showMenu(x, y, row, true);
+    } else if (action === 'clearOne') { removeTagFromRow(row); saveTags(); applyAll(); }
+    else if (action === 'color') showMenu(x, y, row, true);
     else if (action === 'custom') toast('自定义颜色已移到扩展弹窗');
     else if (action === 'clear') {
       // 快捷键「清除标记」= 取消全部标记：清空所有对话的颜色标记并退出筛选（支持撤销恢复）
@@ -2548,15 +2595,34 @@
     if (inCatEdit) return; // 分类改名输入框自己处理 Enter/Esc
     if (e.key === 'Escape') { closePicker(); closeMenu(); closePanel(); closeRename(); if (activeFilter) setFilter(null); return; }
     if (e.repeat) return;
+    // 打字/输入法组合中：任何快捷键都不触发，避免跟打字打架
+    if (e.isComposing || e.key === 'Process' || e.keyCode === 229) return;
+    const typingGuard = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable ||
+      (e.target && e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]'));
+    if (typingGuard) return;
     // 所有快捷键只在鼠标位于左侧列表时触发，中间按不触发；时间线键除外
-    if (mousePos.x > 460) {
+    const overRow = (() => { try { const at = document.elementFromPoint(mousePos.x, mousePos.y); return !!(at && at.closest && (at.closest('[data-testid="hatch-thread-row"]') || at.closest('#mct-menu, #mct-panel, #mct-timeline'))); } catch (err) { return false; } })();
+    if (!overRow) {
       const hk0 = settings.hotkeys || {};
       const tl = hk0.timeline;
-      if (tl) {
-        const p = parseHotkey(tl);
+      const match0 = (combo) => {
+        if (!combo) return false;
+        const p = parseHotkey(combo);
         const ek0 = String(e.key || '').toLowerCase();
-        if (e.ctrlKey === p.ctrl && e.altKey === p.alt && e.shiftKey === p.shift && e.metaKey === p.meta && ek0 === p.key) {
-          e.preventDefault(); runHotkeyAction('timeline');
+        const ec0 = String(e.code || '').toLowerCase();
+        const ck0 = ec0.startsWith('key') && ec0.length === 4 ? ec0.slice(3) : (ec0.startsWith('digit') && ec0.length === 6 ? ec0.slice(5) : '');
+        return e.ctrlKey === p.ctrl && e.altKey === p.alt && e.shiftKey === p.shift && e.metaKey === p.meta && (ek0 === p.key || (!!ck0 && ck0 === p.key));
+      };
+      // 所有快捷键（含时间线）只在左侧对话区生效
+      // 中间区域：不触发动作，但吞掉已绑定的快捷键，避免页面收到按键画出蓝色焦点条；打字时不吞
+      const typing0 = /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable ||
+        (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"], [role="textbox"]'));
+      if (!typing0) {
+        const bound = [...Object.values(hk0), ...Object.values(settings.catHotkeys || {})];
+        if (bound.some(match0)) {
+          e.preventDefault(); e.stopPropagation();
+          const ae = document.activeElement;
+          if (ae && ae.classList && ae.classList.contains('hatch')) ae.blur();
         }
       }
       return;
@@ -2575,13 +2641,6 @@
     const typingNow = /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable ||
       (e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"], [role="textbox"]'));
     if (typingNow && !e.ctrlKey && !e.altKey && !e.metaKey) return; // 打字时单字母不触发任何快捷键
-    // 会话面板完全跟随用户自定义快捷键（不再写死 Alt+Q）
-    if (matchesCombo(hotkeys.panel || settings.hotkey || 'Alt+Q')) {
-      e.preventDefault();
-      e.stopPropagation();
-      runHotkeyAction('panel');
-      return;
-    }
     const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '') ||
       document.activeElement?.isContentEditable;
     // 输入框打字时保留普通单字母输入；带 Ctrl/Alt/Meta 的组合键即使在输入框中也可触发当前会话操作
@@ -2596,6 +2655,7 @@
         matched = true;
         e.preventDefault();
         runHotkeyAction(action);
+        const ae2 = document.activeElement; if (ae2 && ae2.classList && ae2.classList.contains('hatch')) ae2.blur();
         break;
       }
     }
@@ -2603,8 +2663,17 @@
     if (!matched) {
       for (const [catKey, combo] of Object.entries(settings.catHotkeys || {})) {
         if (!combo || !matchesCombo(combo)) continue;
-        const freshHover = (hoverRow && document.contains(hoverRow.el) && hoverRow.el.matches && hoverRow.el.matches(':hover')) ? hoverRow : null;
-        const target = freshHover || findCurrentRow() || null;
+        // 每次按键按鼠标实际位置重新解析行，避免 React 复用节点后缓存行串到别的对话
+        let target = null;
+        try {
+          const at = document.elementFromPoint(mousePos.x, mousePos.y);
+          const rowEl = at && at.closest ? at.closest('[data-testid="hatch-thread-row"]') : null;
+          if (rowEl) target = findRows().find((r) => r.el === rowEl) || null;
+        } catch (err) {}
+        if (!target) {
+          const freshHover = (hoverRow && document.contains(hoverRow.el) && hoverRow.el.matches && hoverRow.el.matches(':hover')) ? hoverRow : null;
+          target = freshHover || findCurrentRow() || null;
+        }
         e.preventDefault();
         e.stopPropagation();
         const cat = getCategories().find((c) => c.key === catKey);
@@ -2885,7 +2954,13 @@
       const dateLine = document.createElement('span');
       dateLine.className = 'mct-tip-date';
       dateLine.textContent = dateText;
-      pill.append(mainLine, dateLine);
+      const catName2 = (getCategories().find((c) => c.key === color.key) || {}).name || '自定义';
+      const catMid = document.createElement('span');
+      catMid.className = 'mct-tip-date';
+      catMid.textContent = catName2;
+      catMid.style.setProperty('color', '#ffffff', 'important');
+      catMid.style.setProperty('font-weight', '600', 'important');
+      pill.append(mainLine, catMid, dateLine);
       // 左侧同色分类名标签：同样式玻璃发光，文字用分类色
       const catPill = document.createElement('div');
       catPill.className = 'mct-tip-pill mct-tip-cat';
@@ -2896,7 +2971,7 @@
       catLine.textContent = catName;
       catLine.style.setProperty('color', '#ffffff', 'important');
       catPill.append(catLine);
-      dotTipEl.append(catPill, pill);
+      dotTipEl.append(pill);
       dotTipEl.classList.add('mct-show');
       const dr = dot.getBoundingClientRect();
       const cy = dr.top + dr.height / 2;
@@ -2931,8 +3006,8 @@
       catPill.style.setProperty('width', 'fit-content', 'important');
       void catPill.offsetWidth;
       const cr2 = catPill.getBoundingClientRect();
-      catPill.style.setProperty('left', Math.max(8, dr.left - 10 - cr2.width) + 'px', 'important');
-      catPill.style.setProperty('top', Math.max(8, Math.min(window.innerHeight - cr2.height - 8, cy - cr2.height / 2)) + 'px', 'important');
+      catPill.style.setProperty('left', (fitsRight ? Math.max(8, dr.left - 10 - cr2.width) : pillLeft) + 'px', 'important');
+      catPill.style.setProperty('top', (fitsRight ? Math.max(8, Math.min(window.innerHeight - cr2.height - 8, cy - cr2.height / 2)) : Math.max(8, cy - pr2.height / 2 - cr2.height - 8)) + 'px', 'important');
       catPill.style.setProperty('transform', 'none', 'important');
       catPill.style.setProperty('margin', '0', 'important');
     }, 70);
@@ -3143,4 +3218,39 @@
       if (!document.hidden && !isNativeRenameQuiet()) applyAll();
     }, 3000);
   });
+
+
+  // Q 批量模式：按 Q 激活，再按颜色标记键后鼠标移动批量标记；按删除键批量删除划过的
+  let mctQ=false, mctQColor=null, mctQTouched=new Set();
+  document.addEventListener('keydown',(e)=>{
+    const t=e.target; if(t&&t.closest&&t.closest('input,textarea,[contenteditable="true"],[role="textbox"]'))return;
+    if(e.key&&e.key.toLowerCase()==='q'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){
+      mctQ=!mctQ; mctQColor=null; mctQTouched.clear(); if(mctQ) toast('批量标记/删除模式激活');
+      e.preventDefault(); e.stopPropagation(); return;
+    }
+    if(e.key==='Escape'&&mctQ){ mctQ=false; mctQColor=null; mctQTouched.forEach(el=>{el.style.outline='';}); mctQTouched.clear(); e.preventDefault(); e.stopPropagation(); return; }
+    if(!mctQ) return;
+    const cat=getCategories().find(c=>(settings.catHotkeys||{})[c.key]&&String(settings.catHotkeys[c.key]).toLowerCase()===String(e.key).toLowerCase());
+    if(cat){ mctQColor=cat.key; e.preventDefault(); e.stopPropagation(); return; }
+    if(e.key==='Delete'&&mctQTouched.size){
+      const rows=findRows().filter(r=>mctQTouched.has(r.el));
+      e.preventDefault(); e.stopPropagation();
+      if(!window.confirm('批量删除划过的 '+rows.length+' 个对话？走原生删除，可能无法恢复。'))return;
+      mctQ=false; mctQTouched.clear();
+      const ac=setInterval(()=>{document.querySelectorAll('button').forEach(b=>{if(/^(删除|Delete|确认删除)$/.test((b.textContent||'').trim())&&b.closest('[role="dialog"],[role="alertdialog"]'))b.click();});},300);
+      rows.forEach((r,i)=>setTimeout(()=>nativeAction(r,['删除','Delete']),i*1200));
+      setTimeout(()=>clearInterval(ac),rows.length*1200+3000);
+    }
+  },true);
+  document.addEventListener('mouseover',(e)=>{
+    if(!mctQ)return;
+    const rowEl=e.target.closest&&e.target.closest('[data-testid="hatch-thread-row"]');
+    if(!rowEl||mctQTouched.has(rowEl))return;
+    mctQTouched.add(rowEl);
+    rowEl.style.outline='2px solid #f97316'; rowEl.style.outlineOffset='-2px';
+    if(mctQColor){
+      const row=findRows().find(r=>r.el===rowEl);
+      if(row){assignTagToRow(row,mctQColor);applyAll();}
+    }
+  },true);
 })();

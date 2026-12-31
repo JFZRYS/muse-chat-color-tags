@@ -5,8 +5,8 @@
       "16": "icons/icon16.png",
       "48": "icons/icon48.png"
     },
-    "default_popup": "popup.html",
-    "default_title": "Muse 对话颜色标记"
+    "default_title": "Muse 对话颜色标记",
+    "default_popup": "popup.html"
   },
   "content_scripts": [
     {

@@ -26,6 +26,8 @@
   html, body { margin: 0; padding: 0; }
   html {
     height: 100%;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
     background-color: #1b1b24;
     background:
       radial-gradient(110% 65% at 8% 0%, rgba(249, 115, 22, 0.32), transparent 60%),
@@ -42,8 +44,8 @@
       linear-gradient(165deg, #eef2ff, #fdf2f8 50%, #fff7ed);
   }
   body {
-    width: 396px;
-    max-height: 598px;
+    width: 398px;
+    max-height: 600px;
     overflow-y: auto;
     overflow-x: hidden;
     scrollbar-width: thin;
@@ -176,6 +178,29 @@
     line-height: 1.4;
   }
   .hk-msg.show { display: block; }
+
+
+  html, body { background-attachment: fixed !important; }
+  body { height: 528px !important; }
+  body {
+    min-height: 100vh;
+    background:
+      radial-gradient(110% 65% at 8% 0%, rgba(249, 115, 22, 0.32), transparent 60%),
+      radial-gradient(110% 70% at 100% 100%, rgba(168, 85, 247, 0.30), transparent 62%),
+      radial-gradient(80% 50% at 85% 8%, rgba(59, 130, 246, 0.22), transparent 60%),
+      linear-gradient(165deg, #202029, #131319);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
+  html[data-theme="light"] body {
+    background:
+      radial-gradient(110% 65% at 8% 0%, rgba(251, 146, 60, 0.28), transparent 60%),
+      radial-gradient(110% 75% at 100% 100%, rgba(168, 85, 247, 0.22), transparent 62%),
+      radial-gradient(90% 55% at 90% 5%, rgba(59, 130, 246, 0.24), transparent 60%),
+      linear-gradient(165deg, #eef2ff, #fdf2f8 50%, #fff7ed);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+  }
 
 </style>
 </head>

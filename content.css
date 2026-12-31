@@ -88,14 +88,16 @@
 #mct-filter .mct-count { color: #a1a1aa; font-size: 12px; min-width: 14px; text-align: center; }
 #mct-toast {
   position: fixed;
-  left: 50%;
+  left: 340px;
   bottom: 28px;
-  transform: translateX(-50%);
+  transform: none;
   z-index: 2147483647;
   padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(28, 28, 32, 0.95);
-  color: #f4f4f5;
+  border-radius: 14px;
+  border: 1px solid rgba(239,68,68,.55);
+  background: rgba(28, 18, 20, 0.96);
+  color: #ef4444;
+  font-weight: 600;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   font: 13px/1.4 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
   pointer-events: none;
@@ -1087,3 +1089,8 @@ html.mct-light #mct-fav-panel .mct-fav-hint { color: rgba(31, 41, 55, 0.42) !imp
 
 /* F 定位后主容器焦点蓝条消除 */
 div.hatch:focus, div.hatch:focus-visible { outline: none !important; }
+
+/* 蓝色读条：压掉 hatch 容器键盘焦点轮廓 */
+div.hatch:focus, div.hatch:focus-visible, div.hatch:focus-within { outline: none !important; box-shadow: none !important; }
+
+.hatch, .hatch:focus, .hatch:focus-visible, .hatch:focus-within { outline: none !important; box-shadow: none !important; border-color: transparent !important; }

@@ -6,14 +6,14 @@ const DEFAULT_COLORS = [
   { key: 'site', name: '网站', hex: '#22c55e' },
   { key: 'plugin', name: '插件', hex: '#14b8a6' },
 ];
-const DEFAULT_HOTKEYS = { panel: 'Alt+Q', pin: '', rename: '', archive: '', delete: '', color: '', custom: '', clear: '', timeline: '', locate: 'F' };
+const DEFAULT_HOTKEYS = { panel: 'Alt+Q', pin: '', rename: '', archive: '', delete: '', color: '', custom: '', clear: '', clearOne: '', timeline: '', locate: 'F' };
 const HK_ACTIONS = [
-  ['panel', '会话面板'],
   ['pin', '置顶/取消'],
   ['rename', '重命名'],
   ['archive', '存档'],
   ['delete', '删除'],
   ['clear', '清全部标记'],
+  ['clearOne', '清除标记'],
   ['timeline', '时间线锁定'],
   ['locate', '定位当前会话'],
 ];
@@ -708,3 +708,4 @@ try {
 } catch (e) {}
 
 load();
+
